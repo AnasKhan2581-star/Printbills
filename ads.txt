@@ -1,0 +1,6 @@
+# ads.txt — BulkPrint (bulkpdfprint.com)
+# Replace the placeholder below with your real AdSense publisher ID after approval
+# Format: google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+# You get your publisher ID from: https://adsense.google.com/start
+# Example (replace with yours):
+# google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0

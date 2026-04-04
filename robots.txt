@@ -1,0 +1,55 @@
+# BulkPrint — bulkpdfprint.com
+# robots.txt
+
+User-agent: *
+Allow: /
+Disallow: /private/
+Crawl-delay: 1
+
+# Sitemap
+Sitemap: https://bulkpdfprint.com/sitemap.xml
+
+# ── ALLOW ALL AI CRAWLERS ──
+# These let your content appear in AI search results (ChatGPT, Claude, Perplexity, Gemini)
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: YouBot
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /

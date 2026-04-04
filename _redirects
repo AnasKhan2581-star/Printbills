@@ -1,0 +1,8 @@
+# Cloudflare Pages redirects
+# Place this file in the root of your project
+
+# www to non-www redirect (Cloudflare handles this in dashboard too)
+https://www.bulkpdfprint.com/* https://bulkpdfprint.com/:splat 301
+
+# 404 page
+/* /404.html 404
