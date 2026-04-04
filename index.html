@@ -1,26 +1,442 @@
-<!-- Primary SEO -->
-<meta name="description" content="Free online bulk PDF printer. Print multiple PDFs at once with one click. No installation, no signup. Merge and batch print PDFs in seconds.">
-<meta name="keywords" content="bulk pdf printer, print multiple pdfs, batch print pdf, print several pdfs at once, online pdf printer">
-<link rel="canonical" href="https://bulkpdfprint.com/">
-
-<!-- Open Graph (for social sharing) -->
-<meta property="og:title" content="BulkPrint — Print Multiple PDFs at Once, Free">
-<meta property="og:description" content="The fastest way to batch print PDFs online. Select files, set copies per bill, click print once. Free, private, no upload to server.">
-<meta property="og:image" content="https://bulkpdfprint.com/assets/og-image.png">
-<meta property="og:url" content="https://bulkpdfprint.com/">
-<meta property="og:type" content="website">
-
-<!-- Schema.org structured data (AI models + Google rich results) -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  "name": "BulkPrint",
-  "description": "Free online tool to print multiple PDFs at once. Merge and batch print with custom copies per file.",
-  "url": "https://bulkpdfprint.com",
-  "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Any",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "featureList": ["Bulk PDF printing", "Custom copies per file", "PDF merge", "No signup required", "Privacy-first"]
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BulkPrint — Free Bulk PDF Printer Online | Print Multiple PDFs at Once</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f0f; --surface:#181818; --surface2:#1e1e1e;
+  --border:#2a2a2a; --accent:#e8ff47; --accent2:#ff6b35;
+  --text:#f0f0f0; --muted:#777; --ok:#44d97e; --err:#ff4757;
+  --r:6px;
 }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:13px 22px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;gap:10px}
+.logo{font-family:'Space Mono',monospace;font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dot{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:blink 2s ease-in-out infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.6)}}
+.hbadge{font-family:'Space Mono',monospace;font-size:.58rem;color:var(--muted);border:1px solid var(--border);padding:3px 9px;border-radius:20px;white-space:nowrap}
+
+/* LAYOUT */
+main{flex:1;display:grid;grid-template-columns:1fr 310px;gap:18px;max-width:1280px;width:100%;margin:0 auto;padding:18px 18px 48px}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:12px 12px 40px}header{padding:11px 14px}}
+
+/* PANEL */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.badge{background:var(--accent);color:#000;font-family:'Space Mono',monospace;font-size:.58rem;font-weight:700;padding:2px 8px;border-radius:20px;min-width:20px;text-align:center}
+
+/* DROPZONE */
+.dz{margin:15px;border:2px dashed var(--border);border-radius:var(--r);padding:28px 14px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2)}
+.dz:hover,.dz.over{border-color:var(--accent);background:rgba(232,255,71,.04)}
+.dz.over .dicon{transform:scale(1.1) translateY(-4px)}
+.dicon{font-size:2.3rem;display:block;margin-bottom:9px;transition:transform .2s}
+.dtitle{font-size:.92rem;font-weight:600;margin-bottom:5px}
+.dsub{font-size:.75rem;color:var(--muted);line-height:1.5}
+.dsub b{color:var(--accent);font-weight:600}
+#fi{display:none}
+.bbtn{display:inline-block;margin-top:11px;padding:6px 16px;background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:var(--r);font-family:'Space Mono',monospace;font-size:.65rem;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:all .15s}
+.bbtn:hover{background:var(--accent);color:#000}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:7px;padding:7px 13px;border-bottom:1px solid var(--border);background:var(--surface2);flex-wrap:wrap}
+.toolbar label{font-size:.75rem;color:var(--muted);cursor:pointer}
+.tbtn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:.58rem;padding:3px 8px;border-radius:3px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tbtn:hover{border-color:var(--accent);color:var(--accent)}
+.tbtn.on{border-color:var(--accent);color:var(--accent);background:rgba(232,255,71,.07)}
+#ccBtn{margin-left:auto}
+
+/* FILE LIST */
+#fl{display:flex;flex-direction:column;max-height:500px;overflow-y:auto}
+#fl::-webkit-scrollbar{width:3px}
+#fl::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* FILE ROW */
+.fi{display:grid;align-items:start;gap:8px;padding:9px 13px;border-bottom:1px solid var(--border);transition:background .1s;position:relative}
+/* default layout: checkbox | icon | info | status | remove */
+.fi{grid-template-columns:18px 32px 1fr auto auto}
+/* custom copies layout adds an extra column before remove */
+.fi.cc{grid-template-columns:18px 32px 1fr auto 54px auto}
+.fi:last-child{border-bottom:none}
+.fi:hover{background:rgba(255,255,255,.018)}
+.fi.sel{background:rgba(232,255,71,.028)}
+@keyframes si{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+.fi{animation:si .14s ease}
+
+.fchk{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;margin-top:3px}
+.ficon{width:30px;height:35px;background:rgba(232,255,71,.07);border:1px solid rgba(232,255,71,.18);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.52rem;font-family:'Space Mono',monospace;font-weight:700;color:var(--accent);flex-shrink:0}
+.finfo{min-width:0}
+
+/* KEY FIX — full name, wraps, no truncation */
+.fname{font-size:.78rem;font-weight:500;color:var(--text);word-break:break-word;line-height:1.35}
+.fmeta{font-size:.62rem;color:var(--muted);font-family:'Space Mono',monospace;margin-top:2px}
+
+/* per-file copies input */
+.pfc{width:48px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:4px 5px;font-family:'Space Mono',monospace;font-size:.72rem;text-align:center;outline:none;transition:border-color .15s;margin-top:1px}
+.pfc:focus{border-color:var(--accent)}
+.pfc-label{font-size:.55rem;color:var(--muted);font-family:'Space Mono',monospace;text-align:center;margin-top:2px}
+
+.fst{font-size:.56rem;font-family:'Space Mono',monospace;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap;margin-top:2px;align-self:start}
+.fst.queued{background:rgba(232,255,71,.1);color:var(--accent)}
+.fst.printing{background:rgba(255,107,53,.15);color:var(--accent2)}
+.fst.done{background:rgba(68,217,126,.1);color:var(--ok)}
+.fst.error{background:rgba(255,71,87,.1);color:var(--err)}
+
+.frm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.82rem;line-height:1;padding:2px 3px;border-radius:3px;transition:color .15s;align-self:start;margin-top:1px}
+.frm:hover{color:var(--err)}
+
+/* STATS */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.sc{background:var(--surface2);padding:10px 12px}
+.sv{font-family:'Space Mono',monospace;font-size:1.15rem;font-weight:700;color:var(--accent);line-height:1}
+.sl{font-size:.6rem;color:var(--muted);margin-top:3px;font-family:'Space Mono',monospace}
+
+/* SETTINGS */
+.sb{padding:13px 15px;display:flex;flex-direction:column;gap:11px}
+.fg label{display:block;font-family:'Space Mono',monospace;font-size:.58rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.fg select,.fg input[type="number"]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);padding:6px 9px;font-family:'DM Sans',sans-serif;font-size:.8rem;outline:none;transition:border-color .15s;-webkit-appearance:none}
+.fg select:focus,.fg input[type="number"]:focus{border-color:var(--accent)}
+.cr{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tr{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r)}
+.tl{font-size:.78rem;font-weight:500}
+.tg{position:relative;width:32px;height:17px}
+.tg input{opacity:0;width:0;height:0}
+.ts{position:absolute;inset:0;background:var(--border);border-radius:20px;cursor:pointer;transition:.2s}
+.ts::before{content:'';position:absolute;width:11px;height:11px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:.2s}
+.tg input:checked+.ts{background:var(--accent)}
+.tg input:checked+.ts::before{transform:translateX(15px);background:#000}
+
+.cnote{font-size:.62rem;color:var(--accent2);font-family:'Space Mono',monospace;display:none;padding:6px 9px;background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.2);border-radius:4px;line-height:1.4}
+.cnote.on{display:block}
+
+/* ACTIONS */
+.aa{padding:12px 15px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.sr{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-family:'Space Mono',monospace}
+.sr span{color:var(--text)}
+.pw{display:none;flex-direction:column;gap:5px}
+.pw.on{display:flex}
+.pl{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:.6rem;color:var(--muted)}
+.pt{height:3px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.pf{height:100%;background:var(--accent);border-radius:2px;transition:width .3s ease;width:0}
+
+.pbtn{width:100%;padding:11px;background:var(--accent);color:#000;border:none;border-radius:var(--r);font-family:'Space Mono',monospace;font-size:.72rem;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px}
+.pbtn:hover:not(:disabled){background:#fff;transform:translateY(-1px);box-shadow:0 4px 14px rgba(232,255,71,.2)}
+.pbtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.pbtn.go{background:var(--accent2);animation:gp 1s ease-in-out infinite}
+@keyframes gp{0%,100%{opacity:1}50%{opacity:.6}}
+
+.cbtn{width:100%;padding:7px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:var(--r);font-family:'Space Mono',monospace;font-size:.65rem;font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:.04em}
+.cbtn:hover{border-color:var(--err);color:var(--err)}
+
+/* TOAST */
+.tc{position:fixed;bottom:18px;right:18px;z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+@media(max-width:600px){.tc{bottom:12px;right:10px;left:10px}}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:8px 13px;font-size:.75rem;display:flex;align-items:center;gap:8px;animation:ti .2s ease,to .2s ease 2.7s forwards;max-width:270px}
+.toast.success{border-color:var(--ok)} .toast.error{border-color:var(--err)}
+@keyframes ti{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes to{to{opacity:0;transform:translateY(7px)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="dot"></div>BulkPrint</div>
+  <div class="hbadge">BULK PDF PRINTER</div>
+</header>
+
+<main>
+
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <div class="panel">
+      <div class="ph">Upload PDFs <span id="cntBadge" class="badge">0</span></div>
+      <div class="dz" id="dz">
+        <span class="dicon">📄</span>
+        <div class="dtitle">Drop PDF files here</div>
+        <div class="dsub">Drag &amp; drop multiple files — or <b>click to browse</b></div>
+        <button class="bbtn" onclick="document.getElementById('fi').click()">Browse Files</button>
+        <input type="file" id="fi" multiple accept=".pdf,application/pdf">
+      </div>
+    </div>
+
+    <div class="panel" id="qPanel" style="display:none">
+      <div class="ph">Print Queue <span id="qBadge" class="badge">0</span></div>
+
+      <div class="toolbar">
+        <input type="checkbox" class="fchk" id="selAll">
+        <label for="selAll">Select all</label>
+        <button class="tbtn" onclick="sortFiles()">↕ A-Z</button>
+        <button class="tbtn" id="ccBtn" onclick="toggleCC()">⚙ Per-file copies</button>
+      </div>
+
+      <div id="fl"></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div style="display:flex;flex-direction:column;gap:13px">
+
+    <div class="sg">
+      <div class="sc"><div class="sv" id="stTotal">0</div><div class="sl">QUEUED</div></div>
+      <div class="sc"><div class="sv" id="stDone">0</div><div class="sl">PRINTED</div></div>
+      <div class="sc"><div class="sv" id="stSize">0 KB</div><div class="sl">TOTAL SIZE</div></div>
+      <div class="sc"><div class="sv" id="stSheets">—</div><div class="sl">EST. SHEETS</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">Print Settings</div>
+      <div class="sb">
+        <div class="fg"><label>Page Size</label>
+          <select id="pgSize">
+            <option>A4 (210×297 mm)</option>
+            <option>Letter (8.5×11 in)</option>
+            <option>Legal (8.5×14 in)</option>
+            <option>A3 (297×420 mm)</option>
+          </select>
+        </div>
+        <div class="fg"><label>Orientation</label>
+          <select id="orient">
+            <option>Portrait</option><option>Landscape</option><option>Auto-detect</option>
+          </select>
+        </div>
+        <div class="cr">
+          <div class="fg"><label>Global Copies</label><input type="number" id="copies" value="1" min="1" max="99"></div>
+          <div class="fg"><label>Pages/Sheet</label>
+            <select id="pps"><option>1</option><option>2</option><option>4</option></select>
+          </div>
+        </div>
+        <div id="cnote" class="cnote">⚠ Per-file copies ON — global copies ignored for files with custom values set.</div>
+        <div class="tr"><span class="tl">Duplex (double-sided)</span><label class="tg"><input type="checkbox" id="duplex"><span class="ts"></span></label></div>
+        <div class="tr"><span class="tl">Collate copies</span><label class="tg"><input type="checkbox" id="collate" checked><span class="ts"></span></label></div>
+        <div class="tr"><span class="tl">Grayscale / B&W</span><label class="tg"><input type="checkbox" id="gray"><span class="ts"></span></label></div>
+        <div class="tr"><span class="tl">Fit to page</span><label class="tg"><input type="checkbox" id="fit" checked><span class="ts"></span></label></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">Actions</div>
+      <div class="aa">
+        <div class="sr">Selected <span id="sumSel">0 / 0</span></div>
+        <div class="sr">Total copies <span id="sumCop">—</span></div>
+        <div class="pw" id="pw">
+          <div class="pl"><span id="pLabel">Merging...</span><span id="pPct">0%</span></div>
+          <div class="pt"><div class="pf" id="pFill"></div></div>
+        </div>
+        <button class="pbtn" id="pBtn" disabled onclick="startPrint()">🖨 PRINT SELECTED</button>
+        <button class="cbtn" onclick="clearAll()">CLEAR ALL</button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div class="tc" id="tc"></div>
+
+<script>
+/* ── STATE ── */
+let files = [], idC = 0, sortAsc = true, printed = 0, ccMode = false;
+
+/* ── DROP ZONE ── */
+const dzEl = document.getElementById('dz');
+dzEl.addEventListener('dragover', e => { e.preventDefault(); dzEl.classList.add('over'); });
+dzEl.addEventListener('dragleave', () => dzEl.classList.remove('over'));
+dzEl.addEventListener('drop', e => { e.preventDefault(); dzEl.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+dzEl.addEventListener('click', e => { if (!e.target.classList.contains('bbtn')) document.getElementById('fi').click(); });
+document.getElementById('fi').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+
+function addFiles(raw) {
+  const pdfs = raw.filter(f => f.type === 'application/pdf' || f.name.endsWith('.pdf'));
+  const bad = raw.length - pdfs.length;
+  if (bad > 0) toast(`${bad} non-PDF file(s) skipped`, 'error');
+  pdfs.forEach(f => files.push({ id: idC++, file: f, name: f.name, size: f.size, status: 'queued', selected: true, cc: 1 }));
+  if (pdfs.length) { toast(`${pdfs.length} PDF${pdfs.length > 1 ? 's' : ''} added`, 'success'); render(); stats(); }
+}
+
+/* ── CUSTOM COPIES TOGGLE ── */
+function toggleCC() {
+  ccMode = !ccMode;
+  const btn = document.getElementById('ccBtn');
+  btn.classList.toggle('on', ccMode);
+  btn.textContent = ccMode ? '✓ Per-file copies ON' : '⚙ Per-file copies';
+  document.getElementById('cnote').classList.toggle('on', ccMode);
+  render(); stats();
+}
+
+function setCopies(id, v) {
+  const f = files.find(x => x.id === id);
+  if (f) f.cc = Math.max(1, Math.min(99, parseInt(v) || 1));
+  stats();
+}
+
+/* ── RENDER ── */
+function render() {
+  const list = document.getElementById('fl');
+  const panel = document.getElementById('qPanel');
+  if (!files.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  list.innerHTML = '';
+
+  files.forEach(f => {
+    const row = document.createElement('div');
+    row.className = `fi ${f.selected ? 'sel' : ''} ${ccMode ? 'cc' : ''}`;
+
+    const copiesCol = ccMode ? `
+      <div>
+        <input type="number" class="pfc" value="${f.cc}" min="1" max="99"
+          title="Copies for this file"
+          onchange="setCopies(${f.id},this.value)"
+          oninput="setCopies(${f.id},this.value)"
+          onclick="event.stopPropagation()">
+        <div class="pfc-label">copies</div>
+      </div>` : '';
+
+    row.innerHTML = `
+      <input type="checkbox" class="fchk" ${f.selected ? 'checked' : ''} onchange="toggle(${f.id})">
+      <div class="ficon">PDF</div>
+      <div class="finfo">
+        <div class="fname">${esc(f.name)}</div>
+        <div class="fmeta">${fmt(f.size)}</div>
+      </div>
+      <span class="fst ${f.status}">${f.status.toUpperCase()}</span>
+      ${copiesCol}
+      <button class="frm" onclick="remove(${f.id})" title="Remove">✕</button>`;
+    list.appendChild(row);
+  });
+
+  badges(); summary(); printBtn();
+}
+
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt = b => b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(2)+' MB';
+
+/* ── CONTROLS ── */
+function toggle(id) { const f = files.find(x=>x.id===id); if(f) f.selected=!f.selected; render(); stats(); }
+function remove(id) { files=files.filter(x=>x.id!==id); render(); stats(); if(!files.length) document.getElementById('qPanel').style.display='none'; }
+function clearAll() { files=[]; printed=0; render(); stats(); document.getElementById('qPanel').style.display='none'; document.getElementById('pw').classList.remove('on'); toast('Queue cleared','success'); }
+function sortFiles() { sortAsc=!sortAsc; files.sort((a,b)=>sortAsc?a.name.localeCompare(b.name):b.name.localeCompare(a.name)); render(); }
+
+document.getElementById('selAll').addEventListener('change', e => {
+  files.forEach(f=>f.selected=e.target.checked); render(); stats();
+});
+
+/* ── STATS ── */
+function badges() {
+  document.getElementById('cntBadge').textContent = files.length;
+  document.getElementById('qBadge').textContent = files.filter(f=>f.selected).length;
+  const all=files.length>0&&files.every(f=>f.selected), some=files.some(f=>f.selected);
+  const sa=document.getElementById('selAll'); sa.checked=all; sa.indeterminate=some&&!all;
+}
+function stats() {
+  const sel=files.filter(f=>f.selected), gc=parseInt(document.getElementById('copies').value)||1;
+  let sheets=0; sel.forEach(f=>{ sheets+=ccMode?f.cc:gc; });
+  document.getElementById('stTotal').textContent=files.length;
+  document.getElementById('stDone').textContent=printed;
+  document.getElementById('stSize').textContent=fmt(files.reduce((s,f)=>s+f.size,0));
+  document.getElementById('stSheets').textContent=sel.length?`~${sheets}`:'—';
+  summary();
+}
+function summary() {
+  const sel=files.filter(f=>f.selected), gc=parseInt(document.getElementById('copies').value)||1;
+  let tc=0; sel.forEach(f=>{ tc+=ccMode?f.cc:gc; });
+  document.getElementById('sumSel').textContent=`${sel.length} / ${files.length}`;
+  document.getElementById('sumCop').textContent=sel.length?tc:'—';
+}
+function printBtn() { document.getElementById('pBtn').disabled=!files.some(f=>f.selected); }
+document.getElementById('copies').addEventListener('input', ()=>{ stats(); });
+
+/* ── PRINT ── */
+async function startPrint() {
+  const sel=files.filter(f=>f.selected&&f.status!=='done');
+  if(!sel.length) return;
+
+  const btn=document.getElementById('pBtn'), pw=document.getElementById('pw');
+  btn.disabled=true; btn.classList.add('go'); btn.textContent='⏳ MERGING...'; pw.classList.add('on');
+
+  const gc=parseInt(document.getElementById('copies').value)||1;
+
+  try {
+    sel.forEach(f=>{ f.status='printing'; }); render();
+    prog(5,'Starting merge...');
+    const {PDFDocument}=PDFLib, merged=await PDFDocument.create();
+
+    for(let i=0;i<sel.length;i++){
+      const f=sel[i];
+      prog(5+Math.round(i/sel.length*70),`Merging ${i+1}/${sel.length}: ${f.name.slice(0,28)}...`);
+      const copies=ccMode?f.cc:gc;
+      let ab, src;
+      try { ab=await f.file.arrayBuffer(); } catch(e){ f.status='error'; toast(`Cannot read: ${f.name}`,'error'); render(); continue; }
+      try { src=await PDFDocument.load(ab,{ignoreEncryption:true}); } catch(e){ f.status='error'; toast(`Cannot parse: ${f.name}`,'error'); render(); continue; }
+      const idx=src.getPageIndices();
+      for(let c=0;c<copies;c++){
+        const pg=await merged.copyPages(src,idx);
+        pg.forEach(p=>merged.addPage(p));
+      }
+      f.status='done'; f.selected=false; printed++;
+      render(); stats();
+    }
+
+    if(!merged.getPageCount()) throw new Error('No pages to print — all files failed.');
+
+    prog(82,'Building PDF...');
+    const bytes=await merged.save();
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    prog(95,'Opening print dialog...');
+    await wait(200);
+    await doPrint(url);
+    URL.revokeObjectURL(url);
+
+    prog(100,'Done!');
+    await wait(700);
+    pw.classList.remove('on');
+    btn.classList.remove('go'); btn.textContent='🖨 PRINT SELECTED'; printBtn();
+    toast(`✓ ${sel.length} PDF${sel.length>1?'s':''} sent to printer`,'success');
+
+  } catch(e) {
+    pw.classList.remove('on'); btn.classList.remove('go');
+    btn.textContent='🖨 PRINT SELECTED'; btn.disabled=false;
+    toast('Error: '+e.message,'error'); console.error(e);
+  }
+}
+
+function doPrint(url) {
+  return new Promise(res=>{
+    const iframe=document.createElement('iframe');
+    iframe.style.cssText='position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(iframe);
+    iframe.onload=()=>{
+      setTimeout(()=>{
+        try{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }catch(e){}
+        setTimeout(()=>{ try{document.body.removeChild(iframe);}catch(e){} res(); },1200);
+      },600);
+    };
+    iframe.src=url;
+  });
+}
+
+function prog(p,l){
+  document.getElementById('pFill').style.width=p+'%';
+  document.getElementById('pPct').textContent=p+'%';
+  document.getElementById('pLabel').textContent=l;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function toast(msg,type='success'){
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span>${type==='success'?'✓':'✕'}</span> ${msg}`;
+  document.getElementById('tc').appendChild(el);
+  setTimeout(()=>{ try{el.remove();}catch(e){} },2950);
+}
+
+stats();
 </script>
+</body>
+</html>
