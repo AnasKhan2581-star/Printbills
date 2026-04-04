@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BulkPrint — PDF Batch Printer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -960,7 +961,7 @@
 
   document.getElementById('copies').addEventListener('input', () => { updateStats(); updateSummary(); });
 
-  // ── Print ──
+  // ── Print: merge all selected PDFs into one, then print once ──
   async function startPrint() {
     const selected = files.filter(f => f.selected && f.status !== 'done');
     if (selected.length === 0) return;
@@ -969,58 +970,95 @@
     const prog = document.getElementById('progressWrap');
     btn.disabled = true;
     btn.classList.add('printing');
-    btn.textContent = '⏳ PRINTING...';
+    btn.textContent = '⏳ MERGING...';
     prog.classList.add('active');
 
-    for (let i = 0; i < selected.length; i++) {
-      const f = selected[i];
-      const pct = Math.round((i / selected.length) * 100);
-      setProgress(pct, `Printing ${i + 1} of ${selected.length}...`);
-      f.status = 'printing';
+    const copies = parseInt(document.getElementById('copies').value) || 1;
+
+    try {
+      // Step 1: mark all as "merging" visually
+      selected.forEach(f => { f.status = 'printing'; });
       renderList();
 
-      await printPDF(f);
+      // Step 2: create merged PDF
+      setProgress(10, 'Reading files...');
+      const { PDFDocument } = PDFLib;
+      const merged = await PDFDocument.create();
 
-      f.status = 'done';
-      f.selected = false;
-      printedCount++;
-      renderList();
-      updateStats();
-      await delay(300);
+      for (let i = 0; i < selected.length; i++) {
+        const f = selected[i];
+        setProgress(10 + Math.round((i / selected.length) * 60), `Merging ${i + 1} of ${selected.length}...`);
+
+        const arrayBuffer = await f.file.arrayBuffer();
+        let srcDoc;
+        try {
+          srcDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+        } catch (e) {
+          f.status = 'error';
+          toast(`⚠ Could not read: ${f.name}`, 'error');
+          renderList();
+          continue;
+        }
+
+        // Add copies of each file's pages
+        for (let c = 0; c < copies; c++) {
+          const pageIndices = srcDoc.getPageIndices();
+          const copiedPages = await merged.copyPages(srcDoc, pageIndices);
+          copiedPages.forEach(page => merged.addPage(page));
+        }
+
+        f.status = 'done';
+        f.selected = false;
+        printedCount++;
+        renderList();
+        updateStats();
+      }
+
+      setProgress(80, 'Generating merged PDF...');
+      const mergedBytes = await merged.save();
+      const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+
+      setProgress(95, 'Opening print dialog...');
+      await delay(200);
+
+      // Step 3: Single print dialog for the merged PDF
+      await printBlob(url);
+      URL.revokeObjectURL(url);
+
+      setProgress(100, 'Done!');
+      await delay(600);
+      prog.classList.remove('active');
+
+      btn.classList.remove('printing');
+      btn.textContent = '🖨 PRINT SELECTED';
+      updatePrintBtn();
+      toast(`✓ ${selected.length} PDF${selected.length > 1 ? 's' : ''} merged & sent to printer`, 'success');
+
+    } catch (err) {
+      prog.classList.remove('active');
+      btn.classList.remove('printing');
+      btn.textContent = '🖨 PRINT SELECTED';
+      btn.disabled = false;
+      toast('Error merging PDFs: ' + err.message, 'error');
+      console.error(err);
     }
-
-    setProgress(100, 'Done!');
-    await delay(600);
-    prog.classList.remove('active');
-
-    btn.classList.remove('printing');
-    btn.textContent = '🖨 PRINT SELECTED';
-    updatePrintBtn();
-    toast(`✓ ${selected.length} file${selected.length > 1 ? 's' : ''} sent to printer`, 'success');
   }
 
-  function printPDF(fileObj) {
+  function printBlob(url) {
     return new Promise(resolve => {
-      const url = URL.createObjectURL(fileObj.file);
       const iframe = document.createElement('iframe');
       iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;';
       document.body.appendChild(iframe);
-
       iframe.onload = () => {
-        try {
-          const copies = parseInt(document.getElementById('copies').value) || 1;
-          // Use browser print dialog — fires per file
-          for (let c = 0; c < copies; c++) {
-            iframe.contentWindow.print();
-          }
-        } catch(e) {}
         setTimeout(() => {
-          document.body.removeChild(iframe);
-          URL.revokeObjectURL(url);
-          resolve();
-        }, 1500);
+          try { iframe.contentWindow.print(); } catch(e) {}
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+            resolve();
+          }, 1000);
+        }, 500);
       };
-
       iframe.src = url;
     });
   }
